@@ -28,7 +28,6 @@ type Object struct {
 	MessageCopyForSendOnBehalfEnabled             bool
 	WhenSoftDeleted                               *string
 	fullAccess, sendAs                            []*Object
-	items                                         int
 	visibleFrom                                   time.Time
 }
 
@@ -70,9 +69,6 @@ func (s *Server) Edit(name string, f func(*Object)) {
 	}
 	f(o)
 }
-
-// SetItems sets the number of items in the mailbox.
-func (s *Server) SetItems(name string, n int) { s.Edit(name, func(o *Object) { o.items = n }) }
 
 // RevokeAll removes every permission on the mailbox outside of Terraform.
 func (s *Server) RevokeAll(name string) {
@@ -303,13 +299,6 @@ func (s *Server) run(cmdlet string, p map[string]any, anchor string) (any, []str
 		}
 		o.WhenSoftDeleted = nil
 		return []*Object{o}, nil, nil
-
-	case "Get-MailboxStatistics":
-		o, f := s.find(id, false)
-		if f != nil {
-			return nil, nil, f
-		}
-		return []any{map[string]any{"ItemCount": o.items}}, nil, nil
 
 	case "Get-MailboxPermission", "Get-RecipientPermission":
 		o, f := s.find(id, false)

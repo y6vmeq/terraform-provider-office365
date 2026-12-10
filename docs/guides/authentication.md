@@ -59,7 +59,7 @@ provider "office365" {
 ```
 
 * **GitHub Actions** needs the permission `id-token: write`. The request URL and token are read from the environment.
-* **Azure DevOps** needs `ado_pipeline_service_connection_id` and the variable `SYSTEM_ACCESSTOKEN: $(System.AccessToken)`.
+* **Azure DevOps** with `TerraformTask` and a service connection that uses Workload Identity Federation needs no arguments when `environmentAzureRmUseIdTokenGeneration: true` is set: the task exports `ARM_USE_OIDC`, `ARM_OIDC_TOKEN`, `ARM_CLIENT_ID` and `ARM_TENANT_ID`. The resulting access token is valid for about an hour and cannot be renewed, as with `azuread`. For longer runs use `ado_pipeline_service_connection_id` together with the variable `SYSTEM_ACCESSTOKEN: $(System.AccessToken)`.
 * **AKS Workload Identity** needs only `use_aks_workload_identity = true`.
 
 ## Managed Identity

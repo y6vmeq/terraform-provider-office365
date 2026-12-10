@@ -44,12 +44,12 @@ resource "office365_shared_mailbox" "example" {
 
 ### Optional
 
+- `deletion_protection_enabled` (Boolean) Whether to refuse to delete the shared mailbox. It must be set to `false` and applied before the mailbox can be destroyed. Defaults to `true`.
 - `email_aliases` (Set of String) A set of additional SMTP addresses for the shared mailbox. Addresses that are not listed are removed, except `*.onmicrosoft.com`, which Exchange Online manages on its own.
 - `hidden_from_address_lists_enabled` (Boolean) Whether the shared mailbox is hidden from address lists. Defaults to `false`.
 - `message_copy_for_send_on_behalf_enabled` (Boolean) Whether messages sent on behalf of the shared mailbox are also copied to its Sent Items folder. Defaults to `false`.
 - `message_copy_for_sent_as_enabled` (Boolean) Whether messages sent as the shared mailbox are also copied to its Sent Items folder. Defaults to `false`.
 - `name` (String) The unique name of the mailbox object in Exchange Online. Defaults to `mail_nickname` when the mailbox is created.
-- `prevent_deletion_if_contains_items` (Boolean) Whether to refuse to delete the shared mailbox while it contains items. Defaults to `true`.
 - `recover_soft_deleted` (Boolean) Whether to recover a soft-deleted shared mailbox with the same name or address, with its content, instead of failing to create a new one. Defaults to `false`.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 

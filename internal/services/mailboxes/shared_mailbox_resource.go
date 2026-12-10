@@ -45,7 +45,7 @@ type sharedMailboxModel struct {
 	HiddenFromAddressListsEnabled     types.Bool     `tfsdk:"hidden_from_address_lists_enabled"`
 	MessageCopyForSentAsEnabled       types.Bool     `tfsdk:"message_copy_for_sent_as_enabled"`
 	MessageCopyForSendOnBehalfEnabled types.Bool     `tfsdk:"message_copy_for_send_on_behalf_enabled"`
-	PreventDeletionIfContainsItems    types.Bool     `tfsdk:"prevent_deletion_if_contains_items"`
+	DeletionProtectionEnabled         types.Bool     `tfsdk:"deletion_protection_enabled"`
 	RecoverSoftDeleted                types.Bool     `tfsdk:"recover_soft_deleted"`
 	Timeouts                          timeouts.Value `tfsdk:"timeouts"`
 }
@@ -86,7 +86,7 @@ func (r *sharedMailboxResource) Schema(ctx context.Context, _ resource.SchemaReq
 			"hidden_from_address_lists_enabled":       flag(false, "Whether the shared mailbox is hidden from address lists."),
 			"message_copy_for_sent_as_enabled":        flag(false, "Whether messages sent as the shared mailbox are also copied to its Sent Items folder."),
 			"message_copy_for_send_on_behalf_enabled": flag(false, "Whether messages sent on behalf of the shared mailbox are also copied to its Sent Items folder."),
-			"prevent_deletion_if_contains_items":      flag(true, "Whether to refuse to delete the shared mailbox while it contains items."),
+			"deletion_protection_enabled":             flag(true, "Whether to refuse to delete the shared mailbox. It must be set to `false` and applied before the mailbox can be destroyed."),
 			"recover_soft_deleted":                    flag(false, "Whether to recover a soft-deleted shared mailbox with the same name or address, with its content, instead of failing to create a new one."),
 		},
 		Blocks: map[string]schema.Block{
@@ -217,8 +217,8 @@ func (m *sharedMailboxModel) flatten(ctx context.Context, b *exchange.Mailbox) (
 	m.MessageCopyForSentAsEnabled = types.BoolValue(bool(b.MessageCopyForSentAsEnabled))
 	m.MessageCopyForSendOnBehalfEnabled = types.BoolValue(bool(b.MessageCopyForSendOnBehalfEnabled))
 	// These two exist only in Terraform. After an import they get their defaults.
-	if m.PreventDeletionIfContainsItems.IsNull() {
-		m.PreventDeletionIfContainsItems = types.BoolValue(true)
+	if m.DeletionProtectionEnabled.IsNull() {
+		m.DeletionProtectionEnabled = types.BoolValue(true)
 	}
 	if m.RecoverSoftDeleted.IsNull() {
 		m.RecoverSoftDeleted = types.BoolValue(false)
@@ -362,29 +362,12 @@ func (r *sharedMailboxResource) Delete(ctx context.Context, req resource.DeleteR
 	defer cancel()
 
 	id := m.ID.ValueString()
-	defer r.client.Lock(id)()
-	if m.PreventDeletionIfContainsItems.ValueBool() {
-		b, err := r.client.GetMailbox(ctx, id)
-		if err != nil {
-			resp.Diagnostics.AddError("Retrieving shared mailbox "+id, err.Error())
-			return
-		}
-		if b == nil {
-			return
-		}
-		n, err := r.client.ItemCount(ctx, b)
-		if err != nil {
-			resp.Diagnostics.AddError("Checking the content of shared mailbox "+b.PrimarySmtpAddress, err.Error()+
-				"\n\nThe mailbox was not deleted. Set `prevent_deletion_if_contains_items = false` and apply it to skip this check.")
-			return
-		}
-		if n > 0 {
-			resp.Diagnostics.AddError("Deleting shared mailbox "+b.PrimarySmtpAddress, fmt.Sprintf(
-				"The mailbox still contains %d items.\n\nTerraform is configured to check for items when deleting a shared mailbox and raise an error if there are any. "+
-					"To delete it anyway, set `prevent_deletion_if_contains_items = false` and apply it first.", n))
-			return
-		}
+	if m.DeletionProtectionEnabled.ValueBool() {
+		resp.Diagnostics.AddError("Deleting shared mailbox "+m.PrimarySmtpAddress.ValueString(),
+			"The mailbox is protected from deletion, nothing was deleted.\n\nTo delete it, set `deletion_protection_enabled = false`, apply, and then destroy it. Exchange Online keeps a deleted mailbox for 30 days.")
+		return
 	}
+	defer r.client.Lock(id)()
 	if err := r.client.DeleteMailbox(ctx, id, m.ExchangeGUID.ValueString()); err != nil {
 		resp.Diagnostics.AddError("Deleting shared mailbox "+id, err.Error())
 	}

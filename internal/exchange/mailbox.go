@@ -351,21 +351,6 @@ func addRemove(add, remove []string) Params {
 	return p
 }
 
-// ItemCount returns the number of items in the mailbox.
-func (c *Client) ItemCount(ctx context.Context, m *Mailbox) (int64, error) {
-	r, err := invoke[struct{ ItemCount *json.Number }](ctx, c, call{cmdlet: "Get-MailboxStatistics", anchor: m.ExchangeGuid, params: Params{"Identity": m.ExchangeGuid}})
-	if err != nil {
-		return 0, err
-	}
-	if len(r) == 0 { // nobody has opened the mailbox and nothing was delivered yet
-		return 0, nil
-	}
-	if r[0].ItemCount == nil {
-		return 0, fmt.Errorf("Get-MailboxStatistics returned no item count for %s", m.PrimarySmtpAddress)
-	}
-	return r[0].ItemCount.Int64()
-}
-
 // DeleteMailbox soft-deletes the mailbox and waits until Exchange lists it as deleted. The
 // caller holds the lock of the mailbox.
 func (c *Client) DeleteMailbox(ctx context.Context, id, exchangeGUID string) error {

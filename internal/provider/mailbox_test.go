@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -21,6 +22,9 @@ import (
 const box = "office365_shared_mailbox.test"
 
 func mailbox(body ...string) string {
+	if !slices.ContainsFunc(body, func(s string) bool { return strings.HasPrefix(s, "deletion_protection_enabled") }) {
+		body = append(slices.Clone(body), "deletion_protection_enabled = false")
+	}
 	return lines(append(append([]string{`resource "office365_shared_mailbox" "test" {`, `  mail_nickname = "support"`}, body...), "}")...)
 }
 
@@ -99,8 +103,8 @@ func TestSharedMailbox_lifecycle(t *testing.T) {
 					return nil
 				}),
 			},
-			{ResourceName: box, ImportState: true, ImportStateVerify: true},
-			{ResourceName: box, ImportState: true, ImportStateVerify: true, ImportStateId: "care@example.com"},
+			{ResourceName: box, ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"deletion_protection_enabled"}},
+			{ResourceName: box, ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"deletion_protection_enabled"}, ImportStateId: "care@example.com"},
 		},
 	})
 }
@@ -130,7 +134,7 @@ func TestSharedMailbox_disappears(t *testing.T) {
 func TestSharedMailbox_refusals(t *testing.T) {
 	s, f := emulated(t)
 	s.AddUser("jane")
-	good := mailbox(`display_name = "Support"`, `primary_smtp_address = "support@example.com"`)
+	good := mailbox(`display_name = "Support"`, `primary_smtp_address = "support@example.com"`, `deletion_protection_enabled = true`)
 	fail := func(text string, body ...string) resource.TestStep {
 		return resource.TestStep{Config: mailbox(append([]string{`display_name = "Support"`}, body...)...), ExpectError: regexp.MustCompile(text)}
 	}
@@ -140,14 +144,13 @@ func TestSharedMailbox_refusals(t *testing.T) {
 		fail(`already the`, `primary_smtp_address = "support@example.com"`, `email_aliases = ["SUPPORT@example.com"]`),
 		fail(`without a\s+prefix`, `primary_smtp_address = "smtp:support@example.com"`),
 		{Config: good},
-		{ // the mailbox is protected while it has content
-			PreConfig:   func() { s.SetItems("support", 3) },
+		{ // protected by default
 			Config:      good,
 			Destroy:     true,
-			ExpectError: regexp.MustCompile(`still contains 3 items`),
+			ExpectError: regexp.MustCompile(`protected from deletion`),
 		},
-		{Config: mailbox(`display_name = "Support"`, `primary_smtp_address = "support@example.com"`, `prevent_deletion_if_contains_items = false`)},
-		{Config: mailbox(`display_name = "Support"`, `primary_smtp_address = "support@example.com"`, `prevent_deletion_if_contains_items = false`), Destroy: true},
+		{Config: mailbox(`display_name = "Support"`, `primary_smtp_address = "support@example.com"`, `deletion_protection_enabled = false`)},
+		{Config: mailbox(`display_name = "Support"`, `primary_smtp_address = "support@example.com"`, `deletion_protection_enabled = false`), Destroy: true},
 		{Config: good, ExpectError: regexp.MustCompile(`recover_soft_deleted = true`)},
 	}})
 	if slices.Contains(s.Calls(), "Undo-SoftDeletedMailbox") {

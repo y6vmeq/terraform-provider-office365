@@ -78,7 +78,7 @@ func TestPermissions_sharedMailboxAsPrincipal(t *testing.T) {
 	_, f := emulated(t)
 	resource.UnitTest(t, resource.TestCase{ProtoV6ProviderFactories: f, Steps: []resource.TestStep{{
 		Config: lines(mailbox(`display_name = "Support"`, `primary_smtp_address = "support@example.com"`),
-			`resource "office365_shared_mailbox" "other" {`, `mail_nickname = "other"`, `display_name = "Other"`, `primary_smtp_address = "other@example.com"`, `}`,
+			`resource "office365_shared_mailbox" "other" {`, `mail_nickname = "other"`, `display_name = "Other"`, `primary_smtp_address = "other@example.com"`, `deletion_protection_enabled = false`, `}`,
 			`resource "office365_mailbox_send_on_behalf_permission" "other" {`, `mailbox_id = office365_shared_mailbox.test.id`, `principal_object_id = office365_shared_mailbox.other.object_id`, `}`),
 	}}})
 }

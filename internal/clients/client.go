@@ -29,7 +29,6 @@ type Builder struct {
 	// The fields below are for tests: they replace the real service.
 	ExchangeEndpoint string
 	Authorizer       auth.Authorizer
-	OnAuthorizer     func(auth.Authorizer)
 	PollInterval     time.Duration
 }
 
@@ -58,16 +57,14 @@ func (b Builder) Build(ctx context.Context) (*Client, error) {
 		}
 	}
 
-	if b.OnAuthorizer != nil {
-		b.OnAuthorizer(authorizer)
+	// Sign in now, as azuread and azurerm do. The ID token of a pipeline is valid for minutes,
+	// and the first request to Exchange may come later than that.
+	token, err := authorizer.Token(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("obtaining an access token for Exchange Online: %w", err)
 	}
-
 	tenantID := b.Credentials.TenantID
 	if tenantID == "" { // Azure CLI and Managed Identity know the tenant, the configuration does not have to
-		token, err := authorizer.Token(ctx, nil)
-		if err != nil {
-			return nil, fmt.Errorf("obtaining an access token for Exchange Online: %w", err)
-		}
 		c, err := claims.ParseClaims(token)
 		if err != nil {
 			return nil, fmt.Errorf("reading the tenant ID from the access token: %w", err)

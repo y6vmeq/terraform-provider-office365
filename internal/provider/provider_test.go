@@ -6,11 +6,11 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/hashicorp/go-azure-sdk/sdk/auth"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
@@ -116,33 +116,58 @@ func TestCredentials(t *testing.T) {
 	}
 }
 
-// The token must be requested for Exchange Online, with the flow that azuread uses.
-func TestClientSecretSignIn(t *testing.T) {
+// The environment is the one that the TerraformTask of Azure Pipelines prepares for azurerm
+// and azuread. The sign-in must ask for Exchange Online and happen before the first request.
+func TestPipelineSignIn(t *testing.T) {
 	clearAuthEnv(t)
-	var form string
-	login := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_ = r.ParseForm()
-		form = r.URL.Path + " " + r.Form.Get("scope") + " " + r.Form.Get("client_id")
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"access_token":"x","token_type":"Bearer","expires_in":3600}`))
-	}))
-	defer login.Close()
+	for name, c := range map[string]struct {
+		env  map[string]string
+		want string
+	}{
+		"oidc":   {map[string]string{"ARM_USE_OIDC": "true", "ARM_OIDC_TOKEN": "id-token"}, "id-token"},
+		"secret": {map[string]string{"ARM_CLIENT_SECRET": "secret"}, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var got []string
+			login := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_ = r.ParseForm()
+				got = append(got, strings.Join([]string{r.URL.Path, r.Form.Get("scope"), r.Form.Get("client_id"), r.Form.Get("client_assertion")}, " "))
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"access_token":"x","token_type":"Bearer","expires_in":3600}`))
+			}))
+			defer login.Close()
 
-	c, err := values(map[string]string{"client_id": "app", "tenant_id": "tenant", "client_secret": "secret"}).credentials(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.Environment.Authorization.LoginEndpoint = login.URL
-	var used auth.Authorizer
-	b := clients.Builder{Credentials: *c, OnAuthorizer: func(a auth.Authorizer) { used = a }}
-	if _, err := b.Build(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := used.Token(context.Background(), nil); err != nil {
-		t.Fatal(err)
-	}
-	if want := "/tenant/oauth2/v2.0/token https://outlook.office365.com/.default app"; form != want {
-		t.Fatalf("got %q, want %q", form, want)
+			v := values(map[string]string{}, "use_cli")
+			for _, s := range settings {
+				for _, e := range s.env {
+					t.Setenv(e, "")
+				}
+			}
+			t.Setenv("ARM_TENANT_ID", "tenant")
+			t.Setenv("ARM_CLIENT_ID", "app")
+			for k, x := range c.env {
+				t.Setenv(k, x)
+			}
+			for _, s := range settings {
+				if x := os.Getenv(s.env[0]); x != "" && s.isBool {
+					v.flag[s.name] = x == "true"
+				} else if x != "" {
+					v.text[s.name] = x
+				}
+			}
+			credentials, err := v.credentials(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			credentials.Environment.Authorization.LoginEndpoint = login.URL
+			if _, err := (clients.Builder{Credentials: *credentials}).Build(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			want := []string{"/tenant/oauth2/v2.0/token https://outlook.office365.com/.default app " + c.want}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("got %q, want %q", got, want)
+			}
+		})
 	}
 }
 
