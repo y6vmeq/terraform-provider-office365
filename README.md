@@ -25,7 +25,7 @@ Authentication is the same as in `azuread` and `azurerm`, including the `ARM_*` 
 
 ## Status
 
-Under development, not released yet. The tests run real Terraform against an emulator of Exchange Online. The whole life cycle has also been checked by hand on a real tenant, signed in with the Azure CLI.
+Early release: the interface can still change before 1.0. The tests run real Terraform against an emulator of Exchange Online. The whole life cycle has also been checked by hand on a real tenant, signed in with the Azure CLI.
 
 ## Development
 
