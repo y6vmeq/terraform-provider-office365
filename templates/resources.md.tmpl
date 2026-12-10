@@ -1,0 +1,31 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.RenderedProviderName}}"
+subcategory: "Exchange Online"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Type}}: {{.Name}}
+
+{{ .Description | trimspace }}
+
+## Permissions
+
+When authenticated with a service principal, this resource requires the application role `Exchange.ManageAsApp` of the API `Office 365 Exchange Online` and a role in Exchange Online. See [Configuring a Service Principal](../guides/service_principal_configuration).
+
+When authenticated with a user principal, this resource requires one of the following directory roles: `Exchange Administrator` or `Global Administrator`.
+
+{{ if .HasExamples -}}
+## Example Usage
+
+{{- range .ExampleFiles }}
+
+{{ tffile . }}
+{{- end }}
+{{- end }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+{{ codefile "shell" .ImportFile }}

@@ -1,0 +1,10 @@
+## 0.1.0 (Unreleased)
+
+FEATURES:
+
+* **New Resource:** `office365_shared_mailbox`
+* **New Resource:** `office365_mailbox_permission`
+* **New Resource:** `office365_mailbox_send_as_permission`
+* **New Resource:** `office365_mailbox_send_on_behalf_permission`
+* **New Data Source:** `office365_shared_mailbox`
+* provider: authentication with the arguments and environment variables of the `azuread` and `azurerm` providers

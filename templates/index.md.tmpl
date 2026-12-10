@@ -1,0 +1,25 @@
+---
+page_title: "Provider: Office 365"
+description: |-
+  Manages Microsoft 365 (Office 365) services that the AzureAD provider does not cover.
+---
+
+# Office 365 Provider
+
+{{ .Description | trimspace }}
+
+Use it next to the [AzureAD](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs) provider: users and groups come from there, and the object IDs of both providers are the same.
+
+~> **Note** Exchange Online offers no documented REST API for shared mailboxes. This provider calls the same endpoint as the `ExchangeOnlineManagement` PowerShell module of Microsoft. Microsoft can change it without notice.
+
+This is a community project. It is not affiliated with or supported by Microsoft or HashiCorp.
+
+## Example Usage
+
+{{ tffile "examples/provider/provider.tf" }}
+
+## Authentication
+
+The arguments and the environment variables are the same as in the `azuread` and `azurerm` providers. A configuration that works for them works here too. See [Authenticating to Office 365](guides/authentication).
+
+{{ .SchemaMarkdown | trimspace }}

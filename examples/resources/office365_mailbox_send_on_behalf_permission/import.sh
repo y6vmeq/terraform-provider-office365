@@ -1,0 +1,1 @@
+terraform import office365_mailbox_send_on_behalf_permission.example 00000000-0000-0000-0000-000000000000/sendOnBehalf/11111111-1111-1111-1111-111111111111

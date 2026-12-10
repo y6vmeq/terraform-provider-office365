@@ -1,0 +1,9 @@
+dist/
+terraform-provider-office365
+.terraform/
+.terraform.lock.hcl
+*.tfstate*
+*.tfplan
+*.tfvars
+*.pfx
+*.pem
