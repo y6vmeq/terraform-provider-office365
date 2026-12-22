@@ -1,3 +1,9 @@
+## 0.1.1 (December 22, 2026)
+
+NOTES:
+
+* The release is signed with a new GPG key. The provider code is the same as in 0.1.0.
+
 ## 0.1.0 (December 10, 2026)
 
 FEATURES:
