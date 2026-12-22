@@ -4,6 +4,7 @@ package provider
 import (
 	"context"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/y6vmeq/terraform-provider-office365/internal/clients"
+	"github.com/y6vmeq/terraform-provider-office365/internal/services/applications"
 	"github.com/y6vmeq/terraform-provider-office365/internal/services/mailboxes"
 	"github.com/y6vmeq/terraform-provider-office365/version"
 )
@@ -151,7 +153,7 @@ func (p *office365Provider) Configure(ctx context.Context, req provider.Configur
 }
 
 func (p *office365Provider) Resources(context.Context) []func() resource.Resource {
-	return mailboxes.Resources()
+	return slices.Concat(mailboxes.Resources(), applications.Resources())
 }
 
 func (p *office365Provider) DataSources(context.Context) []func() datasource.DataSource {

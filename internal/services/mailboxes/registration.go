@@ -2,8 +2,6 @@
 package mailboxes
 
 import (
-	"fmt"
-
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -29,14 +27,4 @@ func DataSources() []func() datasource.DataSource {
 	}
 }
 
-func client(data any, diags *diag.Diagnostics) *exchange.Client {
-	if data == nil { // the provider is not configured yet, for example during validation
-		return nil
-	}
-	c, ok := data.(*clients.Client)
-	if !ok {
-		diags.AddError("Unexpected provider data", fmt.Sprintf("Expected *clients.Client, got %T. This is a bug in the provider.", data))
-		return nil
-	}
-	return c.Exchange
-}
+func client(data any, diags *diag.Diagnostics) *exchange.Client { return clients.Exchange(data, diags) }

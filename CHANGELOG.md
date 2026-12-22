@@ -1,3 +1,11 @@
+## 0.2.0 (Unreleased)
+
+FEATURES:
+
+* **New Resource:** `office365_service_principal`
+* **New Resource:** `office365_management_scope`
+* **New Resource:** `office365_application_role_assignment`
+
 ## 0.1.1 (December 22, 2026)
 
 NOTES:

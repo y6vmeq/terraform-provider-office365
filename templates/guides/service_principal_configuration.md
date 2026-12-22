@@ -41,6 +41,10 @@ The simplest way is the Microsoft Entra role `Exchange Administrator`. It allows
 
 For `terraform plan` alone `Global Reader` is enough.
 
+### Permissions of applications
+
+`office365_service_principal`, `office365_management_scope` and `office365_application_role_assignment` change the roles of Exchange Online itself, so they need the Microsoft Entra role `Exchange Administrator`. `Exchange Recipient Administrator` is not enough.
+
 ### Role limited to shared mailboxes
 
 ~> This setup follows the Microsoft documentation but has not been tested with the provider yet.

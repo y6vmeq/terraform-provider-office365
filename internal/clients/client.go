@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/go-azure-sdk/sdk/auth"
 	"github.com/hashicorp/go-azure-sdk/sdk/claims"
 	"github.com/hashicorp/go-azure-sdk/sdk/environments"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 
 	"github.com/y6vmeq/terraform-provider-office365/internal/exchange"
 	"github.com/y6vmeq/terraform-provider-office365/version"
@@ -19,6 +20,20 @@ import (
 type Client struct {
 	TenantID string
 	Exchange *exchange.Client
+}
+
+// Exchange returns the Exchange Online client from the data that the provider hands to a
+// resource, or nil when the provider is not configured yet, for example during validation.
+func Exchange(data any, diags *diag.Diagnostics) *exchange.Client {
+	if data == nil {
+		return nil
+	}
+	c, ok := data.(*Client)
+	if !ok {
+		diags.AddError("Unexpected provider data", fmt.Sprintf("Expected *clients.Client, got %T. This is a bug in the provider.", data))
+		return nil
+	}
+	return c.Exchange
 }
 
 // Builder describes how to sign in.

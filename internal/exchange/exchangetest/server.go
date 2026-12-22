@@ -43,6 +43,7 @@ type Server struct {
 	mu      sync.Mutex
 	objects []*Object
 	calls   []string
+	rbac    rbac
 }
 
 // New starts an emulator. Close it after use.
@@ -249,6 +250,9 @@ func (s *Server) run(cmdlet string, p map[string]any, anchor string) (any, []str
 	p = maps.Clone(p)
 	delete(p, "Confirm")
 	id := text(p, "Identity")
+	if value, f, known := s.rbac.run(cmdlet, id, p); known {
+		return value, nil, f
+	}
 	switch cmdlet {
 	case "Get-Mailbox", "Get-Recipient":
 		deleted, _ := p["SoftDeletedMailbox"].(bool)
