@@ -1,6 +1,6 @@
 # Terraform Provider for Office 365
 
-Manages Microsoft 365 services that the AzureAD provider does not cover. The first part is Exchange Online shared mailboxes: the mailbox itself, its addresses and its permissions.
+Manages Microsoft 365 services that the AzureAD provider does not cover. It covers Exchange Online shared mailboxes (the mailbox itself, its addresses and its permissions) and RBAC for Applications (which mailboxes an application may access).
 
 ```hcl
 provider "office365" {

@@ -1,4 +1,4 @@
-## 0.2.0 (Unreleased)
+## 0.2.0 (December 22, 2026)
 
 FEATURES:
 
